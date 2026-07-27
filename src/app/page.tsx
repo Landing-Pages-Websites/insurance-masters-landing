@@ -4,10 +4,10 @@ import { useTracking } from "@/hooks/useTracking";
 import { QueryParamPersistence } from "@/components/QueryParamPersistence";
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
-import { PainPoints } from "@/components/PainPoints";
-import { Capabilities } from "@/components/Capabilities";
-import { WhyPurposeBuilt } from "@/components/WhyPurposeBuilt";
-import { ProofBar } from "@/components/ProofBar";
+import { QualifyingEvents } from "@/components/QualifyingEvents";
+import { HowItWorks } from "@/components/HowItWorks";
+import { WhyInsuranceMasters } from "@/components/WhyInsuranceMasters";
+import { TrustStrip } from "@/components/TrustStrip";
 import { Faq } from "@/components/Faq";
 import { FinalCta } from "@/components/FinalCta";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -19,6 +19,7 @@ export default function Page() {
     siteKey: TRACKING.siteKey,
     siteId: TRACKING.siteId,
     gtmId: TRACKING.gtmId,
+    pixelId: TRACKING.pixelId,
   });
 
   return (
@@ -26,10 +27,10 @@ export default function Page() {
       <QueryParamPersistence />
       <Header />
       <Hero />
-      <PainPoints />
-      <Capabilities />
-      <WhyPurposeBuilt />
-      <ProofBar />
+      <QualifyingEvents />
+      <HowItWorks />
+      <WhyInsuranceMasters />
+      <TrustStrip />
       <Faq />
       <FinalCta />
       <SiteFooter />

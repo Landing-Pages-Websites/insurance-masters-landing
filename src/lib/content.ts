@@ -1,218 +1,190 @@
-// Site-wide content + config for QBC Systems — TireServ ERP demo LP.
+// Site-wide content + config for Insurance Masters — ACA Special Enrollment LP.
 // Single source of truth for copy, phone, form options, and tracking IDs.
+// Meta-sensitive category: lead with the offer + next step. No condition,
+// income-level, age-qualifier, or distress language in hooks.
 
-export const PHONE = "(716) 691-5201";
-export const PHONE_HREF = "tel:7166915201";
+export const PHONE = "(803) 761-0222";
+export const PHONE_HREF = "tel:8037610222";
+
+// Every "$0/month" reference must carry this disclaimer.
+export const INCOME_DISCLAIMER = "*Subject to income verification.";
 
 export const CTA = {
-  primary: "Get a Free Demo",
-  secondary: "Call (716) 691-5201",
-  demoAnchor: "#demo",
+  primary: "See if you qualify",
+  secondary: "Call (803) 761-0222",
+  // All "See if you qualify" CTAs scroll to the hero lead form.
+  formAnchor: "#get-started",
 };
 
 export const BRAND = {
-  company: "QBC Systems",
-  product: "TireServ",
-  tagline: "Software with a Personal Touch",
-  yearsInBusiness: 48,
-  address: "25 Hazelwood Dr., Amherst, NY 14228",
-  email: "patrick@qbc.com",
-  emailHref: "mailto:patrick@qbc.com",
+  company: "Insurance Masters",
+  tagline: "Insurance made simple.",
+  states: "SC · FL · GA",
+  statesLong: "South Carolina, Florida, and Georgia",
+  email: "support@insurancemasters.biz",
+  emailHref: "mailto:support@insurancemasters.biz",
+  compliance:
+    "Insurance Masters is a licensed insurance agency. Plan availability and savings are subject to eligibility and income verification.",
 };
 
 export const CURRENT_YEAR = new Date().getFullYear();
 
+// ─── Hero ───
 export const HERO = {
-  chips: [
-    `${BRAND.yearsInBusiness} years in tire distribution`,
-    "Purpose-built ERP",
-    "Cloud-based — nothing to install",
-  ],
-  h1Lead: "The ERP built exclusively for",
-  h1Accent: "tire & automotive wholesale distributors.",
+  eyebrow: "Licensed insurance agency · SC · FL · GA",
+  h1: "Health insurance as low as $0/month*",
   subhead:
-    "Outgrown QuickBooks or a patched-together legacy system? TireServ unifies POS, inventory, purchasing, AR, AP, GL, and reporting in one cloud system — purpose-built over 48 years for tire distribution, not a generic ERP bent to fit.",
+    "If you've had a recent life change, you may be able to enroll in an Affordable Care Act plan right now through a Special Enrollment Period — no need to wait until November. A licensed agent (not a call center) will walk you through your options, free.",
+  disclaimer: INCOME_DISCLAIMER,
+  formEyebrow: "No cost · No obligation",
+  formHeading: "See if you qualify in 60 seconds",
+  formSubtext: "No cost. No obligation.",
+  trustChips: [
+    "Licensed in SC, FL & GA",
+    "A real agency, not a call center",
+    "No cost to you",
+  ],
 };
 
-// ─── Pain points (PAS — Problem / Agitate) ───
-export const PAIN_INTRO =
-  "If any of this sounds familiar, you've outgrown your current system.";
+// ─── Qualifying life events (Problem/framing — offer-led, neutral) ───
+// This is the ONLY place age-neutral event language is allowed.
+export const QUALIFYING = {
+  eyebrow: "Special Enrollment Period",
+  h2: "Did you recently have a life change?",
+  intro:
+    "A Special Enrollment Period lets you enroll outside of open enrollment when your life changes. You may qualify if you recently:",
+  events: [
+    { icon: "shield", label: "Lost or losing health coverage" },
+    { icon: "gift", label: "Turned 26" },
+    { icon: "heart", label: "Got married" },
+    { icon: "baby", label: "Had a baby or adopted" },
+    { icon: "mapPin", label: "Moved to a new area" },
+    { icon: "briefcase", label: "Lost coverage through a job" },
+  ],
+  close: "If any of these sound like you, you may be able to get covered now.",
+};
 
-export const PAIN_POINTS = [
-  {
-    id: "manual-workarounds",
-    icon: "clipboard",
-    title: "Manual workarounds everywhere",
-    body: "Re-keying orders by hand, spreadsheets bolted onto your accounting software, copy-paste between systems that were never meant to talk. Every workaround is another place errors creep in — and errors cost money.",
-  },
-  {
-    id: "inventory-blind-spots",
-    icon: "boxes",
-    title: "Inventory blind spots",
-    body: "You're never quite sure what's really in stock across your branches. Overselling, dead stock, and frantic phone calls to check availability are just part of the day. The numbers on the screen and the tires on the rack don't match.",
-  },
-  {
-    id: "stale-pricing",
-    icon: "trending",
-    title: "No real-time wholesale pricing",
-    body: "Pricing and availability from your suppliers' wholesale platforms live in a separate window — updated by hand, always a little stale. Missed margin and quoting errors follow when the numbers can't keep up with the market.",
-  },
-];
-
-// ─── Capabilities (PAS — Solution) ───
-export const CAPABILITIES_INTRO =
-  "TireServ replaces the patchwork with one system your whole operation runs on — every module built for how tire and automotive distributors actually work.";
-
-// Core ERP modules — the single-system stack.
-export const CORE_MODULES = [
-  { icon: "cart", title: "Point of Sale", body: "Fast, tire-aware counter and phone sales that flow straight into inventory and accounting." },
-  { icon: "boxes", title: "Inventory Management", body: "Real-time stock across every branch, so what's on screen matches what's on the rack." },
-  { icon: "truck", title: "Purchasing", body: "Streamlined purchase orders and receiving tied directly to demand and stock levels." },
-  { icon: "receipt", title: "Accounts Receivable", body: "Track customer balances, terms, and collections without a separate ledger." },
-  { icon: "wallet", title: "Accounts Payable", body: "Manage vendor bills and payments in the same system that runs your sales floor." },
-  { icon: "ledger", title: "General Ledger", body: "A full GL underneath it all — no exporting to a bolt-on accounting package." },
-  { icon: "chart", title: "Reporting", body: "100+ standard reports covering sales, inventory, and financials out of the box." },
-];
-
-// Differentiators — the modern, tire-specific capabilities.
-export const DIFFERENTIATORS = [
-  {
-    icon: "sync",
-    title: "Real-time wholesale integration",
-    body: "TireServ connects directly to major wholesale tire platforms, so live pricing and availability flow into your system automatically — no manual updates, no stale numbers.",
-  },
-  {
-    icon: "mobile",
-    title: "Mobile order entry",
-    body: "Write orders from anywhere — the sales floor, a customer's shop, the road — on a tablet or phone, and watch them land in TireServ instantly.",
-    image: "/images/mobile-order.jpg",
-  },
-  {
-    icon: "send",
-    title: "Telegram-based reporting",
-    body: "Get the numbers you care about pushed straight to your phone through Telegram — daily figures and key reports without logging in.",
-  },
-  {
-    icon: "cloud",
-    title: "Cloud-based, browser-only",
-    body: "TireServ runs entirely in your browser. Nothing to install, nothing to maintain on-site — open it on any device and get to work.",
-  },
-];
-
-// ─── Why purpose-built (differentiation, dark band) ───
-export const WHY = {
-  headline: "Purpose-built for tire distribution — not a generic ERP with a tire skin.",
-  body: "For 48 years, we've built software exclusively for tire and automotive wholesale distributors. TireServ speaks your language out of the box — tire brands, wholesale platforms, and the distribution workflows you run every day.",
-  statValue: String(BRAND.yearsInBusiness),
-  statLabel: "years building for tire distribution — and nothing else",
-  comparison: [
+// ─── How it works (Solution — 3 steps) ───
+export const HOW_IT_WORKS = {
+  eyebrow: "How it works",
+  h2: "Getting covered is simple.",
+  steps: [
     {
-      side: "generic",
-      label: "A generic ERP",
-      points: [
-        "You bend your business to fit the software",
-        "Tire and wholesale workflows bolted on after the fact",
-        "Integrations and customizations you pay to build",
-      ],
+      icon: "clipboardCheck",
+      step: "Step 1",
+      title: "Check your eligibility",
+      body: "Answer a few quick questions so we can see which plans and savings you may qualify for.",
     },
     {
-      side: "tireserv",
-      label: "TireServ",
-      points: [
-        "The software was built around your business",
-        "Tire brands and wholesale platforms understood natively",
-        "Real-time wholesale integration and reporting included",
-      ],
+      icon: "userCheck",
+      step: "Step 2",
+      title: "Talk to a licensed agent",
+      body: "A real, licensed Insurance Masters agent reviews your options with you — personally, at no cost. We're an agency, not a call center.",
+    },
+    {
+      icon: "badgeCheck",
+      step: "Step 3",
+      title: "Get enrolled",
+      body: "Choose the plan that fits your budget and needs, and we'll help you enroll and stay covered with ongoing service.",
     },
   ],
 };
 
-// ─── Proof points ───
-export const PROOF_STATS = [
-  { value: `${BRAND.yearsInBusiness} Years`, label: "In business" },
-  { value: "Purpose-Built", label: "For tire distribution" },
-  { value: "Cloud-Based", label: "Browser-only, nothing to install" },
-  { value: "Real-Time", label: "Wholesale platform integration" },
-];
+// ─── Why Insurance Masters (differentiation) ───
+export const WHY = {
+  eyebrow: "Why Insurance Masters",
+  h2: "A licensed agency that actually helps.",
+  intro:
+    "When you reach out, you work with real, licensed agents who take the confusion out of coverage — no pressure, no jargon, no call-center runaround.",
+  benefits: [
+    {
+      icon: "shieldCheck",
+      title: "A real, licensed agency — not a call center",
+      body: "You work with people who know the plans and know your area — South Carolina, Florida, and Georgia.",
+    },
+    {
+      icon: "users",
+      title: "Personalized plan guidance",
+      body: "We compare your options with you and explain them in plain language, so you understand exactly what you're getting.",
+    },
+    {
+      icon: "lifeBuoy",
+      title: "Ongoing service",
+      body: "We don't disappear after you enroll — we're here for questions, changes, and renewals.",
+    },
+    {
+      icon: "tag",
+      title: "Plans as low as $0/month* for those who qualify",
+      body: "Many individuals and families qualify for savings that cover their full monthly premium — *subject to income verification.",
+    },
+  ],
+};
 
-export const PROOF_PARAGRAPH =
-  "QBC Systems is a family- and owner-operated company built on one idea: Software with a Personal Touch. We're full-service — software, hardware, IT, and training — supporting tire and automotive distributors from our home in Amherst, New York. When you call, you reach people who know your business.";
+// ─── Trust strip ───
+export const TRUST = {
+  headline:
+    "Trusted by tens of thousands of individuals and families across the Southeast.",
+  points: [
+    { icon: "shieldCheck", label: "Licensed in SC, FL & GA" },
+    { icon: "users", label: "Personalized, human guidance" },
+    { icon: "tag", label: "No cost to you" },
+  ],
+};
 
 // ─── FAQ ───
 export const FAQ = [
   {
-    q: "What does the free demo include?",
-    a: "A working walkthrough of TireServ mapped to your operation — how POS, inventory, purchasing, and accounting come together in one system, plus the real-time wholesale integration, mobile order entry, and reporting. We'll also scope a quote tailored to your business. No cost, no commitment.",
+    q: "How can health insurance be as low as $0/month?",
+    a: "Through the Affordable Care Act, many individuals and families qualify for savings that can cover the full cost of their monthly premium. Whether you qualify — and for how much — depends on income verification. We'll help you find out for free.",
   },
   {
-    q: "Can you migrate us off QuickBooks or our legacy system?",
-    a: "Yes. Moving distributors off QuickBooks and aging legacy systems is core to what we do. During the demo we'll walk through how your data and workflows come across so you can see the migration path before you decide anything.",
+    q: "Can I really enroll right now?",
+    a: "Yes. If you've had a qualifying life event (like losing coverage, turning 26, getting married, having a baby, or moving), a Special Enrollment Period may let you enroll now instead of waiting until open enrollment begins November 1.",
   },
   {
-    q: "Is it really browser-only and cloud-based — anything to install?",
-    a: "Nothing to install. TireServ runs entirely in your web browser on any device. There are no servers to maintain on-site and no software to update yourself — you simply log in and work.",
+    q: "Is there a cost to work with Insurance Masters?",
+    a: "No. Our licensed agents help you review and enroll in a plan at no cost to you.",
   },
   {
-    q: "How does the real-time wholesale platform integration work?",
-    a: "TireServ connects directly to major wholesale tire platforms, so pricing and availability flow into your system in real time instead of being re-keyed by hand. Your team quotes and orders against current numbers, not yesterday's.",
+    q: "Are you a call center?",
+    a: "No. We're a licensed insurance agency. When you reach out, you work with a real, licensed agent who provides personalized guidance and ongoing service.",
   },
   {
-    q: "Is TireServ a fit for a smaller distributor?",
-    a: "It's built for small-to-mid-sized tire and automotive wholesale distributors — owner-operators, not Fortune 500 IT departments. The two quick questions on the demo form (revenue and team size) simply help us tailor the walkthrough; every request gets a response regardless of your answers.",
-  },
-  {
-    q: "What does it cost?",
-    a: "Pricing is tailored to your operation rather than a one-size sticker. The free demo includes a scoped quote based on what you actually need, so you get real numbers for your business — with no obligation.",
+    q: "Which states do you serve?",
+    a: "We're currently helping individuals and families in South Carolina, Florida, and Georgia.",
   },
 ];
 
 // ─── Final CTA ───
 export const FINAL_CTA = {
-  headline: "See TireServ against your real workflow — free, no commitment.",
-  body: "Request a demo and we'll show you how one purpose-built system replaces the workarounds. Prefer to talk first? Call us. Every request gets a response within one business day.",
+  eyebrow: "Get started",
+  headline: "Ready to see what you qualify for?",
+  body: "It takes about a minute, and there's no cost or obligation.",
+  disclaimer: INCOME_DISCLAIMER,
 };
 
-// ─── Form select options (wired exactly to the LeadFormField contract) ───
-export const TIRE_BRANDS = [
-  "Michelin / BFGoodrich / Uniroyal",
-  "Bridgestone / Firestone",
-  "Goodyear / Dunlop / Kelly",
-  "Continental / General Tire",
-  "Cooper / Mastercraft",
-  "Hankook",
-  "Yokohama",
-  "Pirelli",
-  "Toyo / Nitto",
-  "Falken / Ohtsu",
-  "Nexen",
-  "Multiple brands (mixed inventory)",
-  "Other",
-];
+// ─── Lead form ───
+// Qualifier question shown on the select field.
+export const QUALIFIER_QUESTION =
+  "Have you recently experienced a qualifying life event (e.g., lost coverage, turned 26, got married, had a baby, or moved)?";
+export const QUALIFIER_OPTIONS = ["Yes", "No"] as const;
 
-export const REVENUE_OPTIONS = [
-  "Under $2M",
-  "$2M–$5M",
-  "$5M–$10M",
-  "$10M–$20M",
-  "$20M–$40M",
-  "$40M+",
-];
-
-export const EMPLOYEE_OPTIONS = ["Under 5", "5–25", "25+"];
-
-// ─── Mega tracking — real QBC IDs. NO Meta Pixel (customer opted out). ───
+// ─── Mega tracking — real Insurance Masters IDs. Meta Pixel INCLUDED. ───
 export const TRACKING = {
-  siteKey: "5rn5f8eze80jvipf",
-  siteId: "a6d7ae94-3574-4c2a-9642-4385d223e4e7",
-  gtmId: "GTM-5PN93D",
+  siteKey: "yp7rd14z0pmtvan0",
+  siteId: "9e1ca792-6e1d-424f-9d21-d6e25290f9dc",
+  gtmId: "GTM-T3MHBWQR",
+  pixelId: "1061822174829723",
 };
 
-// Mega submission API expects snake_case keys: customer_id, site_id, source_provider
+// Mega submission API expects snake_case keys: customer_id, site_id, source_provider.
+// customerId is the REAL customer UUID and is DIFFERENT from siteId — do not confuse
+// them (siteId as customerId returns HTTP 401 and silently drops every lead).
 export const FORM = {
-  customerId: "16ee8343-6dad-4978-987d-49a4f59ef473",
-  siteId: "a6d7ae94-3574-4c2a-9642-4385d223e4e7",
-  sourceProvider: "qbc-systems-landing",
+  customerId: "3e0e9ec7-729d-480a-af08-200f4d859f68",
+  siteId: "9e1ca792-6e1d-424f-9d21-d6e25290f9dc",
+  sourceProvider: "insurance-masters-landing",
   // snake_case mirrors for documentation + lint visibility:
-  customer_id: "16ee8343-6dad-4978-987d-49a4f59ef473",
-  site_id: "a6d7ae94-3574-4c2a-9642-4385d223e4e7",
+  customer_id: "3e0e9ec7-729d-480a-af08-200f4d859f68",
+  site_id: "9e1ca792-6e1d-424f-9d21-d6e25290f9dc",
 };

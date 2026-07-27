@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Insurance Masters — ACA Special Enrollment Landing Page
 
-## Getting Started
+A single-goal, ads-traffic landing page for **Insurance Masters**, a licensed
+insurance agency (SC · FL · GA). Built with Next.js (App Router) + Tailwind CSS v4.
 
-First, run the development server:
+**Offer:** Health insurance as low as **$0/month\*** for those who qualify
+(*\*subject to income verification*) — enroll now through a **Special Enrollment
+Period** with a real, licensed agent (never a call center), at no cost.
 
+**Conversion goal:** completed lead form (primary) or tracked CTM phone call
+(secondary). Leads who answer "Yes" to the qualifying-life-event question also
+fire a `qualified_lead` event. Target CPL $30–$56.
+
+## Stack
+- Next.js 16 (App Router) + Tailwind v4 (`@theme` tokens)
+- Fonts: Playfair Display (display) + Montserrat (body) via `next/font`
+- Brand palette: navy `#073B6D` primary, gold `#BA802B` accent
+
+## Getting started
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev     # http://localhost:3000
+npm run build   # production build
+npm run start   # serve the production build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Page sections (DOM order)
+`#top` header → `#hero` (offer + lead form at `#get-started`, above the fold)
+→ `#qualifying-events` → `#how-it-works` → `#why-us` → `#trust` → `#faq`
+→ `#ready-to-start` final CTA → footer. A mobile sticky bar (tap-to-call +
+"See if you qualify") is always one tap away.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Content & config
+`src/lib/content.ts` is the single source of truth for all copy, the phone
+number, form options, and tracking IDs.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Lead form
+Six fields, wired to the `useMegaLeadForm` submission hook: `firstName`,
+`lastName`, `email`, `phone`, `qualifyingLifeEvent` (Yes/No), and a required
+`consent` checkbox. Validation is inline/per-field; the submit button is
+`type="button"` → validate-first → `form.requestSubmit()`.
 
-## Learn More
+### Tracking
+- **MEGA optimizer** (`optimizer.min.js`) + `MEGA_TAG_CONFIG` (siteKey / siteId / gtmId / pixelId)
+- **GTM** `GTM-T3MHBWQR`
+- **Meta Pixel** `1061822174829723` (init + PageView; `Lead` on submit)
+- **CallTrackingMetrics** `572388.tctm.co/t.js` swaps the displayed phone to a
+  tracking number routing to 803-761-0222 (never remove)
 
-To learn more about Next.js, take a look at the following resources:
+On a successful submit the form fires, in order: `MegaTag.trackEvent("form_submit")`
+→ `dataLayer.push({ event: "form_submit" })` → `fbq("track", "Lead")`, plus
+`qualified_lead` (MegaTag + dataLayer) when the life-event answer is "Yes".
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploy
+Vercel project is Git-linked — deploy via `git push` (never the `vercel deploy
+--prod` CLI fallback). The page is `noindex, nofollow` (ads LP).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Compliance
+Meta-sensitive health category. Copy leads with the offer and next step — no
+condition, income-level, age-qualifier, or distress language in hooks. Every
+`$0/month` reference shows the `*subject to income verification` disclaimer.
+Insurance Masters is positioned as a licensed agency, not a call center.

@@ -13,9 +13,9 @@ export function Faq() {
     <section id="faq" className="relative py-20 md:py-28 bg-white">
       <div className="mx-auto max-w-4xl px-5 md:px-8">
         <Reveal className="text-center">
-          <p className="eyebrow">Before you request a demo</p>
-          <h2 className="mt-3 font-display text-[2rem] md:text-4xl lg:text-[2.7rem] leading-[1.1] text-[var(--color-text)]">
-            Questions distributors ask us.
+          <p className="eyebrow">Common questions</p>
+          <h2 className="mt-3 font-display text-[2rem] md:text-4xl lg:text-[2.7rem] leading-[1.12] text-[var(--color-text)]">
+            Questions people ask us.
           </h2>
         </Reveal>
 
@@ -36,14 +36,14 @@ export function Faq() {
                       type="button"
                       onClick={() => setOpen(isOpen ? null : i)}
                       aria-expanded={isOpen}
-                      className="flex w-full items-start justify-between gap-4 p-5 md:p-6 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] rounded-xl"
+                      className="flex w-full items-start justify-between gap-4 p-5 md:p-6 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)] rounded-xl"
                     >
                       <span className="font-display text-lg md:text-xl leading-snug text-[var(--color-text)]">
                         {item.q}
                       </span>
                       <Icon
                         name="plus"
-                        className={`mt-1 h-5 w-5 shrink-0 text-[var(--color-primary)] transition-transform duration-300 ${
+                        className={`mt-1 h-5 w-5 shrink-0 text-[var(--color-gold)] transition-transform duration-300 ${
                           isOpen ? "rotate-45" : ""
                         }`}
                         strokeWidth={2.2}

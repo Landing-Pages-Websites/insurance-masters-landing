@@ -5,9 +5,9 @@ import { useMegaLeadForm } from "@/hooks/useMegaLeadForm";
 import {
   CTA,
   PHONE,
-  TIRE_BRANDS,
-  REVENUE_OPTIONS,
-  EMPLOYEE_OPTIONS,
+  PHONE_HREF,
+  QUALIFIER_QUESTION,
+  QUALIFIER_OPTIONS,
 } from "@/lib/content";
 import { Icon } from "@/components/icons";
 
@@ -17,6 +17,7 @@ declare global {
     MegaTag?: {
       trackEvent?: (event: string, payload?: Record<string, unknown>) => void;
     };
+    fbq?: (...args: unknown[]) => void;
   }
 }
 
@@ -28,26 +29,21 @@ const EMAIL_RE = /^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/;
 // NANP: area code & exchange each start 2-9 and may not be an N11.
 const NANP_RE = /^[2-9](?!11)\d{2}[2-9](?!11)\d{2}\d{4}$/;
 
-// Only these fields block submission. companyWebsite + primaryTireBrand are
-// optional. annualRevenue "Under $2M" and employeeCount "Under 5" are
-// REPORTING-ONLY answers — required to be chosen, but never disqualifying.
 type FieldKey =
   | "firstName"
   | "lastName"
   | "email"
   | "phone"
-  | "annualRevenue"
-  | "employeeCount";
+  | "qualifyingLifeEvent"
+  | "consent";
 
 interface FormState {
   firstName: string;
   lastName: string;
   email: string;
   phone: string;
-  companyWebsite: string;
-  primaryTireBrand: string;
-  annualRevenue: string;
-  employeeCount: string;
+  qualifyingLifeEvent: string;
+  consent: boolean;
 }
 
 const INITIAL: FormState = {
@@ -55,10 +51,8 @@ const INITIAL: FormState = {
   lastName: "",
   email: "",
   phone: "",
-  companyWebsite: "",
-  primaryTireBrand: "",
-  annualRevenue: "",
-  employeeCount: "",
+  qualifyingLifeEvent: "",
+  consent: false,
 };
 
 type FieldErrors = Partial<Record<FieldKey, string>>;
@@ -68,33 +62,33 @@ const REQUIRED_ORDER: FieldKey[] = [
   "lastName",
   "email",
   "phone",
-  "annualRevenue",
-  "employeeCount",
+  "qualifyingLifeEvent",
+  "consent",
 ];
 
-function validateField(key: FieldKey, value: string): string | undefined {
+function validateField(key: FieldKey, value: string | boolean): string | undefined {
   switch (key) {
     case "firstName":
-      return value.trim() ? undefined : "First name is required.";
+      return String(value).trim() ? undefined : "First name is required.";
     case "lastName":
-      return value.trim() ? undefined : "Last name is required.";
+      return String(value).trim() ? undefined : "Last name is required.";
     case "email": {
-      const v = value.trim();
+      const v = String(value).trim();
       if (!v) return "Email address is required.";
       if (!EMAIL_RE.test(v)) return "Please enter a valid email address.";
       return undefined;
     }
     case "phone": {
-      const digits = value.replace(/\D/g, "");
+      const digits = String(value).replace(/\D/g, "");
       if (!digits) return "Phone number is required.";
       if (digits.length !== 10) return "Please enter a valid 10-digit phone number.";
       if (!NANP_RE.test(digits)) return "Please enter a valid US phone number.";
       return undefined;
     }
-    case "annualRevenue":
-      return value ? undefined : "Please select your annual revenue.";
-    case "employeeCount":
-      return value ? undefined : "Please select your team size.";
+    case "qualifyingLifeEvent":
+      return value ? undefined : "Please select an option.";
+    case "consent":
+      return value === true ? undefined : "Please provide your consent to continue.";
   }
 }
 
@@ -127,12 +121,12 @@ interface FormCardProps {
 
 export function FormCard({
   idPrefix = "hero",
-  eyebrow = "Request your free demo",
-  heading = "See TireServ mapped to your operation",
-  subheading = "No cost, no commitment — every request gets a response within one business day.",
+  eyebrow = "No cost · No obligation",
+  heading = "See if you qualify in 60 seconds",
+  subheading = "No cost. No obligation.",
   submitLabel = CTA.primary,
   routeSlug,
-  thankYouBody = "Thanks — your demo request is in. A member of the QBC Systems team will reach out within one business day to schedule a walkthrough built around your operation.",
+  thankYouBody = "Thanks! A licensed agent will reach out shortly to walk you through your options — at no cost.",
 }: FormCardProps) {
   const { submit } = useMegaLeadForm();
 
@@ -141,16 +135,17 @@ export function FormCard({
   const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState(false);
 
   // Synchronous re-entrancy guard — blocks duplicate fires from rapid clicks
   // before React re-renders with the disabled state.
   const inFlightRef = useRef(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const fieldRefs = useRef<Partial<Record<FieldKey, HTMLElement | null>>>({});
 
-  const update = (k: keyof FormState, v: string) => {
+  const update = (k: keyof FormState, v: string | boolean) => {
     setData((d) => ({ ...d, [k]: v }));
     setErrors((prev) => {
-      if (!(k in prev)) return prev;
       const key = k as FieldKey;
       if (!prev[key]) return prev;
       const err = validateField(key, v);
@@ -161,7 +156,7 @@ export function FormCard({
     });
   };
 
-  const markTouched = (k: FieldKey, currentValue: string) => {
+  const markTouched = (k: FieldKey, currentValue: string | boolean) => {
     setTouched((t) => ({ ...t, [k]: true }));
     const err = validateField(k, currentValue);
     setErrors((prev) => {
@@ -172,85 +167,111 @@ export function FormCard({
     });
   };
 
-  const fireTracking = () => {
+  // Tracking fires ONLY after a successful submit — never on invalid/empty.
+  const fireTracking = (qualified: boolean) => {
     if (typeof window === "undefined") return;
     const route =
       routeSlug || (typeof window !== "undefined" ? window.location.pathname : "/");
-    // Mega optimizer event FIRST, then the GTM dataLayer signal.
-    window.MegaTag?.trackEvent?.("form_submit", { form_route: route });
+    const fields = {
+      first_name: data.firstName.trim(),
+      last_name: data.lastName.trim(),
+      email: data.email.trim(),
+      phone: data.phone.replace(/\D/g, ""),
+      qualifying_life_event: data.qualifyingLifeEvent,
+      form_route: route,
+    };
+    // 1) Mega optimizer, 2) GTM dataLayer, 3) Meta Pixel Lead.
+    window.MegaTag?.trackEvent?.("form_submit", fields);
     window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({ event: "form_submit", form_route: route });
+    window.dataLayer.push({ event: "form_submit", ...fields });
+    window.fbq?.("track", "Lead");
+    // 4) Qualified lead — only when they answered "Yes".
+    if (qualified) {
+      window.MegaTag?.trackEvent?.("qualified_lead", fields);
+      window.dataLayer.push({ event: "qualified_lead", ...fields });
+    }
   };
 
-  // Validate FIRST, then submit. Button is type="button" so the optimizer's
-  // capture-phase listener never fires on empty/invalid clicks.
-  const handleValidateAndSubmit = async () => {
-    if (inFlightRef.current || submitting || submitted) return;
-    const allErrors = validateAll(data);
-    if (Object.keys(allErrors).length > 0) {
-      setErrors(allErrors);
-      setTouched({
-        firstName: true,
-        lastName: true,
-        email: true,
-        phone: true,
-        annualRevenue: true,
-        employeeCount: true,
-      });
-      const firstBad = REQUIRED_ORDER.find((k) => allErrors[k]);
-      if (firstBad) {
-        const el = fieldRefs.current[firstBad];
-        try {
-          (el as HTMLElement | null)?.focus({ preventScroll: false });
-        } catch {
-          el?.focus();
-        }
-      }
-      return;
+  const focusFirstError = (allErrors: FieldErrors) => {
+    const firstBad = REQUIRED_ORDER.find((k) => allErrors[k]);
+    if (!firstBad) return;
+    const el = fieldRefs.current[firstBad];
+    try {
+      (el as HTMLElement | null)?.focus({ preventScroll: false });
+    } catch {
+      el?.focus();
     }
+  };
+
+  const touchAll = () =>
+    setTouched({
+      firstName: true,
+      lastName: true,
+      email: true,
+      phone: true,
+      qualifyingLifeEvent: true,
+      consent: true,
+    });
+
+  // The actual network call + tracking. Assumes data already validated.
+  const doSubmit = async () => {
+    if (inFlightRef.current || submitting || submitted) return;
     inFlightRef.current = true;
     setSubmitting(true);
-    // Reporting qualification (does NOT block submit — every lead is delivered).
-    const revenueDQ = data.annualRevenue === "Under $2M";
-    const employeesDQ = data.employeeCount === "Under 5";
-    const qualified = !(revenueDQ || employeesDQ);
-    const disqualification_reason = revenueDQ && employeesDQ
-      ? "revenue_and_headcount_below_threshold"
-      : revenueDQ
-        ? "revenue_under_2m"
-        : employeesDQ
-          ? "employees_under_5"
-          : null;
+    setSubmitError(false);
+    const qualified = data.qualifyingLifeEvent === "Yes";
     try {
       await submit({
         firstName: data.firstName.trim(),
         lastName: data.lastName.trim(),
         email: data.email.trim(),
         phone: data.phone.replace(/\D/g, ""),
-        companyWebsite: data.companyWebsite.trim(),
-        primaryTireBrand: data.primaryTireBrand,
-        annualRevenue: data.annualRevenue,
-        employeeCount: data.employeeCount,
+        qualifyingLifeEvent: data.qualifyingLifeEvent,
+        consent: data.consent,
         qualified,
-        disqualification_reason,
         route_slug:
           routeSlug ||
           (typeof window !== "undefined" ? window.location.pathname : "/"),
       });
-      fireTracking();
+      // Tracking fires ONLY on a confirmed successful submit — never on a
+      // failed/dropped lead, so conversions can't be over-counted.
+      fireTracking(qualified);
       setSubmitted(true);
     } catch (err) {
       console.error("Form submission error:", err);
-      // Still fire tracking + show thank-you so the user isn't stranded.
-      fireTracking();
-      setSubmitted(true);
+      // Surface a graceful error + phone fallback (no false thank-you, no
+      // tracking) and allow retry.
+      setSubmitError(true);
     } finally {
       setSubmitting(false);
+      inFlightRef.current = false;
     }
   };
 
-  const handleNativeSubmit = (e: React.FormEvent) => {
+  // Button click: validate FIRST, then requestSubmit() (HARD RULE — type=button).
+  const handleValidateAndSubmit = () => {
+    const allErrors = validateAll(data);
+    if (Object.keys(allErrors).length > 0) {
+      setErrors(allErrors);
+      touchAll();
+      focusFirstError(allErrors);
+      return;
+    }
+    formRef.current?.requestSubmit();
+  };
+
+  // Form submit (from requestSubmit or Enter key): re-validate defensively so
+  // the Enter path can never fire tracking on invalid data.
+  const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const allErrors = validateAll(data);
+    if (Object.keys(allErrors).length > 0) {
+      setErrors(allErrors);
+      touchAll();
+      focusFirstError(allErrors);
+      return;
+    }
+    void doSubmit();
   };
 
   const cardBase =
@@ -260,11 +281,11 @@ export function FormCard({
     return (
       <div className={`${cardBase} rounded-2xl p-8 md:p-10`}>
         <div className="flex flex-col items-center text-center gap-4">
-          <div className="w-14 h-14 rounded-full flex items-center justify-center bg-[var(--color-primary)]/10">
-            <Icon name="check" className="w-7 h-7 text-[var(--color-primary)]" strokeWidth={2.4} />
+          <div className="w-14 h-14 rounded-full flex items-center justify-center bg-[var(--color-success)]/10">
+            <Icon name="check" className="w-7 h-7 text-[var(--color-success)]" strokeWidth={2.4} />
           </div>
           <h3 className="font-display text-2xl md:text-3xl text-[var(--color-text)]">
-            Demo request received.
+            You&apos;re all set.
           </h3>
           <p className="text-[var(--color-muted)] text-base leading-relaxed">
             {thankYouBody}
@@ -284,14 +305,15 @@ export function FormCard({
   const showErr = (k: FieldKey) => Boolean(touched[k] && errors[k]);
   const errId = (k: FieldKey) => `${idPrefix}-${k}-error`;
   const fieldCls =
-    "w-full rounded-lg px-3.5 py-2.5 text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] placeholder:text-[var(--color-muted-soft)] transition-colors focus:outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-accent)]/40";
+    "w-full rounded-lg px-3.5 py-2.5 text-sm bg-white border border-[var(--color-border)] text-[var(--color-text)] placeholder:text-[var(--color-muted-soft)] transition-colors focus:outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-gold)]/40";
   const inputCls = (k: FieldKey) => `${fieldCls} ${showErr(k) ? "lp-input-error" : ""}`;
 
   return (
     <form
-      onSubmit={handleNativeSubmit}
+      ref={formRef}
+      onSubmit={handleFormSubmit}
       noValidate
-      aria-label="Request a free TireServ demo"
+      aria-label="See if you qualify for a Special Enrollment Period"
       className={`${cardBase} rounded-2xl p-6 md:p-7 space-y-3.5`}
     >
       <div className="space-y-1 mb-1">
@@ -356,7 +378,7 @@ export function FormCard({
 
       {/* Email */}
       <div>
-        <label htmlFor={`${idPrefix}-email`} className="sr-only">Work email</label>
+        <label htmlFor={`${idPrefix}-email`} className="sr-only">Email address</label>
         <input
           ref={(el) => { fieldRefs.current.email = el; }}
           id={`${idPrefix}-email`}
@@ -365,7 +387,7 @@ export function FormCard({
           required
           pattern="[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}"
           autoComplete="email"
-          placeholder="Work email"
+          placeholder="Email address"
           value={data.email}
           onChange={(e) => update("email", e.target.value)}
           onBlur={(e) => markTouched("email", e.target.value)}
@@ -383,7 +405,7 @@ export function FormCard({
 
       {/* Phone */}
       <div>
-        <label htmlFor={`${idPrefix}-phone`} className="sr-only">Phone</label>
+        <label htmlFor={`${idPrefix}-phone`} className="sr-only">Phone number</label>
         <input
           ref={(el) => { fieldRefs.current.phone = el; }}
           id={`${idPrefix}-phone`}
@@ -392,7 +414,7 @@ export function FormCard({
           required
           inputMode="numeric"
           autoComplete="tel"
-          placeholder="Phone (10 digits)"
+          placeholder="Phone number"
           value={data.phone}
           onChange={(e) => update("phone", formatPhone(e.target.value))}
           onBlur={(e) => markTouched("phone", e.target.value)}
@@ -408,133 +430,95 @@ export function FormCard({
         )}
       </div>
 
-      {/* Company website (optional) */}
+      {/* Qualifying life event */}
       <div>
-        <label htmlFor={`${idPrefix}-companyWebsite`} className="sr-only">
-          Company website (optional)
-        </label>
-        <input
-          id={`${idPrefix}-companyWebsite`}
-          name="companyWebsite"
-          type="text"
-          autoComplete="url"
-          placeholder="Company website (optional)"
-          value={data.companyWebsite}
-          onChange={(e) => update("companyWebsite", e.target.value)}
-          className={fieldCls}
-          disabled={submitting}
-        />
-      </div>
-
-      {/* Primary tire brand (optional) */}
-      <div className="relative">
-        <label htmlFor={`${idPrefix}-primaryTireBrand`} className="sr-only">
-          Primary tire brand (optional)
-        </label>
-        <select
-          id={`${idPrefix}-primaryTireBrand`}
-          name="primaryTireBrand"
-          value={data.primaryTireBrand}
-          onChange={(e) => update("primaryTireBrand", e.target.value)}
-          className={`${fieldCls} appearance-none pr-9 ${data.primaryTireBrand ? "" : "text-[var(--color-muted-soft)]"}`}
-          disabled={submitting}
+        <label
+          htmlFor={`${idPrefix}-qualifyingLifeEvent`}
+          className="block text-[13px] font-medium leading-snug text-[var(--color-text)] mb-1.5"
         >
-          <option value="">Primary tire brand (optional)</option>
-          {TIRE_BRANDS.map((b) => (
-            <option key={b} value={b} className="text-[var(--color-text)]">
-              {b}
-            </option>
-          ))}
-        </select>
-        <ChevronDown />
+          {QUALIFIER_QUESTION}
+        </label>
+        <div className="relative">
+          <select
+            ref={(el) => { fieldRefs.current.qualifyingLifeEvent = el; }}
+            id={`${idPrefix}-qualifyingLifeEvent`}
+            name="qualifyingLifeEvent"
+            required
+            value={data.qualifyingLifeEvent}
+            onChange={(e) => {
+              update("qualifyingLifeEvent", e.target.value);
+              markTouched("qualifyingLifeEvent", e.target.value);
+            }}
+            onBlur={(e) => markTouched("qualifyingLifeEvent", e.target.value)}
+            className={`${inputCls("qualifyingLifeEvent")} appearance-none pr-9 ${data.qualifyingLifeEvent ? "" : "text-[var(--color-muted-soft)]"}`}
+            aria-invalid={showErr("qualifyingLifeEvent") || undefined}
+            aria-describedby={showErr("qualifyingLifeEvent") ? errId("qualifyingLifeEvent") : undefined}
+            disabled={submitting}
+          >
+            <option value="" disabled>Select one</option>
+            {QUALIFIER_OPTIONS.map((o) => (
+              <option key={o} value={o} className="text-[var(--color-text)]">{o}</option>
+            ))}
+          </select>
+          <ChevronDown />
+        </div>
+        {showErr("qualifyingLifeEvent") && (
+          <p id={errId("qualifyingLifeEvent")} role="alert" aria-live="polite" className="lp-field-error">
+            {errors.qualifyingLifeEvent}
+          </p>
+        )}
       </div>
 
-      {/* Qualifier note */}
-      <p className="text-xs text-[var(--color-muted)] leading-snug pt-0.5">
-        Two quick questions help us tailor the demo — every request gets a response
-        regardless of your answers.
-      </p>
-
-      {/* Annual revenue / Employee count */}
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label htmlFor={`${idPrefix}-annualRevenue`} className="sr-only">Annual revenue</label>
-          <div className="relative">
-            <select
-              ref={(el) => { fieldRefs.current.annualRevenue = el; }}
-              id={`${idPrefix}-annualRevenue`}
-              name="annualRevenue"
-              required
-              value={data.annualRevenue}
-              onChange={(e) => {
-                update("annualRevenue", e.target.value);
-                markTouched("annualRevenue", e.target.value);
-              }}
-              onBlur={(e) => markTouched("annualRevenue", e.target.value)}
-              className={`${inputCls("annualRevenue")} appearance-none pr-9 ${data.annualRevenue ? "" : "text-[var(--color-muted-soft)]"}`}
-              aria-invalid={showErr("annualRevenue") || undefined}
-              aria-describedby={showErr("annualRevenue") ? errId("annualRevenue") : undefined}
-              disabled={submitting}
-            >
-              <option value="">Annual revenue</option>
-              {REVENUE_OPTIONS.map((o) => (
-                <option key={o} value={o} className="text-[var(--color-text)]">{o}</option>
-              ))}
-            </select>
-            <ChevronDown />
-          </div>
-          {showErr("annualRevenue") && (
-            <p id={errId("annualRevenue")} role="alert" aria-live="polite" className="lp-field-error">
-              {errors.annualRevenue}
-            </p>
-          )}
-        </div>
-        <div>
-          <label htmlFor={`${idPrefix}-employeeCount`} className="sr-only">Team size</label>
-          <div className="relative">
-            <select
-              ref={(el) => { fieldRefs.current.employeeCount = el; }}
-              id={`${idPrefix}-employeeCount`}
-              name="employeeCount"
-              required
-              value={data.employeeCount}
-              onChange={(e) => {
-                update("employeeCount", e.target.value);
-                markTouched("employeeCount", e.target.value);
-              }}
-              onBlur={(e) => markTouched("employeeCount", e.target.value)}
-              className={`${inputCls("employeeCount")} appearance-none pr-9 ${data.employeeCount ? "" : "text-[var(--color-muted-soft)]"}`}
-              aria-invalid={showErr("employeeCount") || undefined}
-              aria-describedby={showErr("employeeCount") ? errId("employeeCount") : undefined}
-              disabled={submitting}
-            >
-              <option value="">Team size</option>
-              {EMPLOYEE_OPTIONS.map((o) => (
-                <option key={o} value={o} className="text-[var(--color-text)]">{o}</option>
-              ))}
-            </select>
-            <ChevronDown />
-          </div>
-          {showErr("employeeCount") && (
-            <p id={errId("employeeCount")} role="alert" aria-live="polite" className="lp-field-error">
-              {errors.employeeCount}
-            </p>
-          )}
-        </div>
+      {/* Consent */}
+      <div>
+        <label htmlFor={`${idPrefix}-consent`} className="flex items-start gap-2.5 cursor-pointer">
+          <input
+            ref={(el) => { fieldRefs.current.consent = el; }}
+            id={`${idPrefix}-consent`}
+            name="consent"
+            type="checkbox"
+            required
+            checked={data.consent}
+            onChange={(e) => {
+              update("consent", e.target.checked);
+              markTouched("consent", e.target.checked);
+            }}
+            className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--color-border)] text-[var(--color-primary)] accent-[var(--color-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)]"
+            aria-invalid={showErr("consent") || undefined}
+            aria-describedby={showErr("consent") ? errId("consent") : undefined}
+            disabled={submitting}
+          />
+          <span className="text-xs leading-snug text-[var(--color-muted)]">
+            I consent to being contacted by text, email, and phone.
+          </span>
+        </label>
+        {showErr("consent") && (
+          <p id={errId("consent")} role="alert" aria-live="polite" className="lp-field-error">
+            {errors.consent}
+          </p>
+        )}
       </div>
+
+      {submitError && (
+        <p role="alert" className="rounded-lg border border-[var(--color-error)] bg-[#fef3f2] px-3.5 py-2.5 text-sm leading-snug text-[var(--color-error)]">
+          Something went wrong submitting your details. Please try again — or call{" "}
+          <a href={PHONE_HREF} className="font-semibold underline">{PHONE}</a>.
+        </p>
+      )}
 
       <button
         type="button"
         onClick={handleValidateAndSubmit}
         disabled={submitting || submitted}
-        className="mt-1 w-full rounded-lg px-6 py-3.5 font-semibold text-base bg-[var(--color-primary)] text-white shadow-cta transition-all hover:bg-[var(--color-primary-hover)] hover:-translate-y-0.5 active:translate-y-0 active:bg-[var(--color-primary-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2 disabled:bg-[var(--color-primary-disabled)] disabled:cursor-not-allowed disabled:translate-y-0 flex items-center justify-center gap-2"
+        className="mt-1 w-full rounded-lg px-6 py-3.5 font-semibold text-base bg-[var(--color-primary)] text-white shadow-cta transition-all hover:bg-[var(--color-primary-hover)] hover:-translate-y-0.5 active:translate-y-0 active:bg-[var(--color-primary-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)] focus-visible:ring-offset-2 disabled:bg-[var(--color-primary-disabled)] disabled:cursor-not-allowed disabled:translate-y-0 flex items-center justify-center gap-2"
       >
         {submitting ? "Submitting…" : submitLabel}
         {!submitting && <Icon name="arrow" className="w-4 h-4" strokeWidth={2.4} />}
       </button>
 
-      <p className="text-xs text-center leading-relaxed text-[var(--color-muted)]">
-        No spam. We&apos;ll only use your details to schedule your demo.
+      <p className="flex items-center justify-center gap-1.5 text-xs text-center leading-relaxed text-[var(--color-muted)]">
+        <Icon name="lock" className="w-3.5 h-3.5 text-[var(--color-muted)]" strokeWidth={2} />
+        Your information is secure. No spam — we only use it to help with your coverage.
       </p>
     </form>
   );

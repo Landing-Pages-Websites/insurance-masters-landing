@@ -1,70 +1,58 @@
 {
-  "repo": "Landing-Pages-Websites/qbc-systems-landing",
-  "customer_id": "16ee8343-6dad-4978-987d-49a4f59ef473",
-  "customer_name": "QBC Systems, Inc.",
-  "primary_subdomain": "https://info.qbc.com",
-  "product": "TireServ — ERP software for tire & automotive wholesale distributors",
+  "repo": "Landing-Pages-Websites/insurance-masters-landing",
+  "customer_id": "3e0e9ec7-729d-480a-af08-200f4d859f68",
+  "customer_name": "Insurance Masters",
+  "primary_domain": "https://insurancemasters.biz",
+  "product": "ACA health insurance enrollment via Special Enrollment Period — licensed insurance agency serving SC, FL & GA",
+  "offer": "Health insurance as low as $0/month* for those who qualify (*subject to income verification), enroll now through a Special Enrollment Period with a licensed agent at no cost.",
+  "conversion_goal": "Completed lead form (or tracked CTM phone call). Qualified leads (answered 'Yes' to the life-event question) additionally fire the qualified_lead event.",
+  "compliance_notes": "Meta-sensitive health category. Copy leads with the offer and next step — never condition-specific, income-level, age-qualifier, or distress language in hooks. Every '$0/month' reference carries the 'subject to income verification' disclaimer. Positioned as a real, licensed insurance agency, never a call center.",
   "claims": [
     {
-      "claim": "48 years building software exclusively for tire and automotive wholesale distributors",
-      "source_url": "task spec: Atlas task 7641bdba input_data.content_requests ('48 years in business, purpose-built for tire distribution') + MEGA ads strategy email (max.lester@gomega.ai / Lindsay intake, 2026-07-02, §5 Creative Strategy: 'Authority and longevity — 48 years purpose-built for tire and wholesale distribution')",
-      "corroboration": "Customer memory (customer_memories, QBC): 'Founded: 1978' → 2026 − 1978 = 48 years.",
+      "claim": "Health insurance plans as low as $0/month for those who qualify — subject to income verification",
+      "source_url": "task spec: Design context copy_direction (offer_cro) + strategy; live brand insurancemasters.biz. ACA premium tax credits can cover the full premium for qualifying households (income verification).",
       "verified": true,
-      "note": "Client-provided/spec-derived authority stat. qbc.com's aging site states 'over 30 years' in older boilerplate; the current, client-confirmed figure per the 2026 strategy intake is 48 years (founded 1978). If the client prefers the conservative site figure, this is a one-word swap — flagged in escalations."
+      "note": "Every reference carries the income-verification disclaimer per messaging_guardrails."
     },
     {
-      "claim": "Purpose-built ERP for tire distribution — not a generic ERP adapted after the fact",
-      "source_url": "https://www.qbc.com/erp-software-solutions/tireserv/ ('Distribution ERP Software Designed Exclusively for Tire and Automotive Supply Distributors, Wholesalers, Retail Stores, and Warehouses')",
+      "claim": "You can enroll now through a Special Enrollment Period after a qualifying life event — no need to wait until open enrollment (Nov 1)",
+      "source_url": "task spec page_blueprint copy_direction (Hero + FAQ). ACA SEP rules: qualifying life events (loss of coverage, turning 26, marriage, birth/adoption, moving) trigger a Special Enrollment Period.",
       "verified": true
     },
     {
-      "claim": "Cloud-based, browser-only access (nothing to install)",
-      "source_url": "https://www.qbc.com/erp-software-solutions/tireserv/ ('TireServ is a cloud based Tire distribution software application package... Accessible anytime, anywhere, this user friendly Cloud based application only requires a web browser for complete access.')",
+      "claim": "Insurance Masters is a real, licensed insurance agency (not a call center) providing personalized guidance and ongoing service",
+      "source_url": "task spec positioning + Design context brand_voice/dos_donts; live site insurancemasters.biz.",
       "verified": true
     },
     {
-      "claim": "Full ERP stack in one system: POS, inventory management, purchasing, AR, AP, GL, and reporting",
-      "source_url": "https://www.qbc.com/erp-software-solutions/tireserv/ ('Fully Integrated Accounting, Ecommerce, Point of Sale & Inventory Management') + MEGA strategy email §10 Focus Areas + task input_data.content_requests",
+      "claim": "Licensed in South Carolina, Florida, and Georgia",
+      "source_url": "task spec page_blueprint (Hero eyebrow, Why us, Trust strip, FAQ 'Which states do you serve?').",
       "verified": true
     },
     {
-      "claim": "Over 100 standard reports & inquiries",
-      "source_url": "https://www.qbc.com/erp-software-solutions/tireserv/ ('Over 100 Standard Reports & Inquiries')",
+      "claim": "Trusted by tens of thousands of individuals and families across the Southeast",
+      "source_url": "task spec page_blueprint Trust strip copy_direction ('these come from the client').",
+      "verified": true,
+      "note": "Client-provided trust statement; no fabricated superlatives or ratings added."
+    },
+    {
+      "claim": "No cost to work with Insurance Masters' licensed agents",
+      "source_url": "task spec page_blueprint (How it works, Why us, FAQ 'Is there a cost to work with Insurance Masters?').",
       "verified": true
     },
     {
-      "claim": "Real-time integration with major wholesale tire platforms",
-      "source_url": "task spec: Atlas task 7641bdba input_data.content_requests + MEGA strategy email §5/§10 ('Real-time integration with major wholesale tire platforms'). Corroborated on qbc.com TireServ page: 'ATD Integration' + 'Integrated Tire Guide Pro'.",
-      "verified": true
-    },
-    {
-      "claim": "Mobile order entry and Telegram-based reporting",
-      "source_url": "task spec: Atlas task 7641bdba input_data.content_requests + MEGA strategy email §5 Creative Strategy ('mobile order entry, Telegram-based reporting')",
-      "verified": true
-    },
-    {
-      "claim": "Multi-company, multi-branch functionality; flexible inventory pricing rules; barcoding & data collection ready",
-      "source_url": "https://www.qbc.com/erp-software-solutions/tireserv/ (TireServ Features list)",
-      "verified": true
-    },
-    {
-      "claim": "Software with a Personal Touch (owner-operated, full-service software + hardware + IT + training)",
-      "source_url": "https://www.qbc.com/ (site tagline 'QBC Systems, Inc. Software with a Personal Touch') + customer_memory (full-service model)",
-      "verified": true
-    },
-    {
-      "claim": "Based in Amherst, NY — 25 Hazelwood Dr, Amherst, NY 14228; phone routes to 716-691-5201",
-      "source_url": "https://www.qbc.com/ (footer contact block)",
+      "claim": "Phone (803) 761-0222 — displayed number swapped by CTM to a tracking number routing to 803-761-0222",
+      "source_url": "task spec Integration → CTM (572388.tctm.co/t.js) + Secondary CTA.",
       "verified": true
     }
   ],
   "testimonials": [],
-  "testimonials_note": "No customer testimonials or star ratings exist on qbc.com; none fabricated. Proof section uses factual credentials only.",
+  "testimonials_note": "No named customer testimonials or star ratings were provided; none fabricated. Trust section uses client-provided credentials only (licensed, tens of thousands served, southeast, no cost).",
   "images": [
-    { "file": "public/images/hero-warehouse.jpg", "subject": "tire distribution warehouse", "source": "AI-generated (mega image generate, nano_banana) — tire/automotive-distribution-specific, faces not focal per imagery rule", "verified": true },
-    { "file": "public/images/mobile-order.jpg", "subject": "hands-on-tablet mobile order entry in a distribution center", "source": "AI-generated (mega image generate)", "verified": true },
-    { "file": "public/images/loading-dock.jpg", "subject": "tire wholesale loading dock operations", "source": "AI-generated (mega image generate)", "verified": true },
-    { "file": "public/images/dashboard-laptop.jpg", "subject": "ERP software dashboard on a laptop at a distribution counter", "source": "AI-generated (mega image generate)", "verified": true },
-    { "file": "public/images/pos-counter.jpg", "subject": "tire distribution point-of-sale counter", "source": "AI-generated (mega image generate)", "verified": true }
+    { "file": "public/images/hero-family.jpg", "subject": "family (parents + toddler) relaxed on a couch by a sunny window", "usage": "Hero background band (soft, behind navy scrim)", "source": "client-provided / staged brand asset", "verified": true },
+    { "file": "public/images/agent-guidance.jpg", "subject": "advisor + client reviewing options on a tablet, over-the-shoulder", "usage": "How it works section", "source": "client-provided / staged brand asset", "verified": true },
+    { "file": "public/images/couple-enroll.jpg", "subject": "diverse couple reviewing coverage together on a laptop at home", "usage": "Why Insurance Masters section", "source": "client-provided / staged brand asset", "verified": true },
+    { "file": "public/images/crest.png", "subject": "gold ornamental crest / flourish mark", "usage": "Header + footer brand lockup above the 'Insurance Masters' wordmark", "source": "client brand asset", "verified": true },
+    { "file": "public/images/logo.png", "subject": "gold crest wordmark asset (duplicate of crest.png)", "usage": "reserved brand asset", "source": "client brand asset", "verified": true }
   ]
 }
