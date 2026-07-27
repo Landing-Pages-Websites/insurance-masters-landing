@@ -126,7 +126,7 @@ export function Icon({ name, className, ...rest }: IconProps): JSX.Element | nul
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className={className}
+      className={className || "w-6 h-6"}
       {...rest}
     >
       {path}
