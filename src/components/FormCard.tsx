@@ -29,7 +29,8 @@ declare global {
 const EMAIL_RE =
   /^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/;
 
-// NANP: area code & exchange each start 2-9 and may not be an N11.
+// NANP: area code and exchange each start 2-9
+// and may not be an N11.
 const NANP_RE =
   /^[2-9](?!11)\d{2}[2-9](?!11)\d{2}\d{4}$/;
 
@@ -61,7 +62,8 @@ const INITIAL: FormState = {
 
 type FieldErrors = Partial<Record<FieldKey, string>>;
 
-// Phone intentionally excluded because it is OPTIONAL.
+// Phone is intentionally NOT included here
+// because phone number is optional.
 const REQUIRED_ORDER: FieldKey[] = [
   "firstName",
   "lastName",
@@ -102,12 +104,12 @@ function validateField(
     case "phone": {
       const digits = String(value).replace(/\D/g, "");
 
-      // Phone is OPTIONAL.
+      // Phone number is OPTIONAL.
       if (!digits) {
         return undefined;
       }
 
-      // If provided, it must still be a valid 10-digit US number.
+      // If provided, validate it.
       if (digits.length !== 10) {
         return "Please enter a valid 10-digit phone number.";
       }
@@ -134,13 +136,23 @@ function validateField(
 function validateAll(data: FormState): FieldErrors {
   const errors: FieldErrors = {};
 
-  REQUIRED_ORDER.forEach((k) => {
-    const err = validateField(k, data[k]);
+  REQUIRED_ORDER.forEach((key) => {
+    const error = validateField(key, data[key]);
 
-    if (err) {
-      errors[k] = err;
+    if (error) {
+      errors[key] = error;
     }
   });
+
+  // Phone is optional, but if entered it must be valid.
+  const phoneError = validateField(
+    "phone",
+    data.phone
+  );
+
+  if (phoneError) {
+    errors.phone = phoneError;
+  }
 
   return errors;
 }
@@ -148,7 +160,9 @@ function validateAll(data: FormState): FieldErrors {
 function formatPhone(value: string): string {
   const digits = value.replace(/\D/g, "").slice(0, 10);
 
-  if (!digits) return "";
+  if (!digits) {
+    return "";
+  }
 
   if (digits.length <= 3) {
     return `(${digits}`;
@@ -186,116 +200,141 @@ export function FormCard({
   const { submit } = useMegaLeadForm();
 
   const [data, setData] = useState<FormState>(INITIAL);
-  const [errors, setErrors] = useState<FieldErrors>({});
+
+  const [errors, setErrors] =
+    useState<FieldErrors>({});
+
   const [touched, setTouched] =
     useState<Partial<Record<FieldKey, boolean>>>({});
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [submitError, setSubmitError] = useState(false);
+
+  const [submitting, setSubmitting] =
+    useState(false);
+
+  const [submitted, setSubmitted] =
+    useState(false);
+
+  const [submitError, setSubmitError] =
+    useState(false);
 
   const inFlightRef = useRef(false);
-  const formRef = useRef<HTMLFormElement>(null);
+
+  const formRef =
+    useRef<HTMLFormElement>(null);
+
   const fieldRefs =
-    useRef<Partial<Record<FieldKey, HTMLElement | null>>>({});
+    useRef<Partial<Record<FieldKey, HTMLElement | null>>>(
+      {}
+    );
 
   const update = (
-    k: keyof FormState,
-    v: string | boolean
+    key: keyof FormState,
+    value: string | boolean
   ) => {
-    setData((d) => ({
-      ...d,
-      [k]: v,
+    setData((current) => ({
+      ...current,
+      [key]: value,
     }));
 
-    setErrors((prev) => {
-      const key = k as FieldKey;
+    setErrors((previous) => {
+      const field = key as FieldKey;
 
-      if (!prev[key]) {
-        return prev;
+      if (!previous[field]) {
+        return previous;
       }
 
-      const err = validateField(key, v);
+      const error = validateField(field, value);
 
-      if (err) {
-        return prev;
+      if (error) {
+        return previous;
       }
 
       const next = {
-        ...prev,
+        ...previous,
       };
 
-      delete next[key];
+      delete next[field];
 
       return next;
     });
   };
 
   const markTouched = (
-    k: FieldKey,
+    key: FieldKey,
     currentValue: string | boolean
   ) => {
-    setTouched((t) => ({
-      ...t,
-      [k]: true,
+    setTouched((current) => ({
+      ...current,
+      [key]: true,
     }));
 
-    const err = validateField(k, currentValue);
+    const error = validateField(
+      key,
+      currentValue
+    );
 
-    setErrors((prev) => {
+    setErrors((previous) => {
       const next = {
-        ...prev,
+        ...previous,
       };
 
-      if (err) {
-        next[k] = err;
+      if (error) {
+        next[key] = error;
       } else {
-        delete next[k];
+        delete next[key];
       }
 
       return next;
     });
   };
 
-  // Tracking fires ONLY after successful submission.
-  const fireTracking = (qualified: boolean) => {
-    if (typeof window === "undefined") return;
+  const fireTracking = (
+    qualified: boolean
+  ) => {
+    if (typeof window === "undefined") {
+      return;
+    }
 
     const route =
       routeSlug ||
-      (typeof window !== "undefined"
-        ? window.location.pathname
-        : "/");
+      window.location.pathname ||
+      "/";
 
     const fields = {
       first_name: data.firstName.trim(),
       last_name: data.lastName.trim(),
       email: data.email.trim(),
 
-      // Optional phone. Empty string is allowed.
+      // Phone can be blank.
       phone: data.phone.replace(/\D/g, ""),
 
-      qualifying_life_event: data.qualifyingLifeEvent,
+      qualifying_life_event:
+        data.qualifyingLifeEvent,
+
+      // Track SMS consent.
+      sms_consent: data.consent,
+
       form_route: route,
     };
 
-    // 1) Mega optimizer
+    // Mega optimizer
     window.MegaTag?.trackEvent?.(
       "form_submit",
       fields
     );
 
-    // 2) GTM dataLayer
-    window.dataLayer = window.dataLayer || [];
+    // GTM dataLayer
+    window.dataLayer =
+      window.dataLayer || [];
 
     window.dataLayer.push({
       event: "form_submit",
       ...fields,
     });
 
-    // 3) Meta Pixel
+    // Meta Pixel
     window.fbq?.("track", "Lead");
 
-    // 4) Qualified lead
+    // Qualified lead
     if (qualified) {
       window.MegaTag?.trackEvent?.(
         "qualified_lead",
@@ -312,24 +351,31 @@ export function FormCard({
   const focusFirstError = (
     allErrors: FieldErrors
   ) => {
-    const firstBad = REQUIRED_ORDER.find(
-      (k) => allErrors[k]
-    );
+    const firstBad =
+      REQUIRED_ORDER.find(
+        (key) => allErrors[key]
+      ) ||
+      (allErrors.phone
+        ? "phone"
+        : undefined);
 
-    if (!firstBad) return;
+    if (!firstBad) {
+      return;
+    }
 
-    const el = fieldRefs.current[firstBad];
+    const element =
+      fieldRefs.current[firstBad];
 
     try {
-      (el as HTMLElement | null)?.focus({
+      (element as HTMLElement | null)?.focus({
         preventScroll: false,
       });
     } catch {
-      el?.focus();
+      element?.focus();
     }
   };
 
-  const touchAll = () =>
+  const touchAll = () => {
     setTouched({
       firstName: true,
       lastName: true,
@@ -338,6 +384,7 @@ export function FormCard({
       qualifyingLifeEvent: true,
       consent: true,
     });
+  };
 
   const doSubmit = async () => {
     if (
@@ -349,6 +396,7 @@ export function FormCard({
     }
 
     inFlightRef.current = true;
+
     setSubmitting(true);
     setSubmitError(false);
 
@@ -357,17 +405,26 @@ export function FormCard({
 
     try {
       await submit({
-        firstName: data.firstName.trim(),
-        lastName: data.lastName.trim(),
-        email: data.email.trim(),
+        firstName:
+          data.firstName.trim(),
 
-        // Optional phone.
-        // If blank, an empty string is submitted.
-        phone: data.phone.replace(/\D/g, ""),
+        lastName:
+          data.lastName.trim(),
+
+        email:
+          data.email.trim(),
+
+        // Phone is optional.
+        // Empty string is submitted when
+        // the user does not provide it.
+        phone:
+          data.phone.replace(/\D/g, ""),
 
         qualifyingLifeEvent:
           data.qualifyingLifeEvent,
 
+        // Existing backend field.
+        // This represents the required SMS consent.
         consent: data.consent,
 
         qualified,
@@ -380,11 +437,12 @@ export function FormCard({
       });
 
       fireTracking(qualified);
+
       setSubmitted(true);
-    } catch (err) {
+    } catch (error) {
       console.error(
         "Form submission error:",
-        err
+        error
       );
 
       setSubmitError(true);
@@ -395,12 +453,18 @@ export function FormCard({
   };
 
   const handleValidateAndSubmit = () => {
-    const allErrors = validateAll(data);
+    const allErrors =
+      validateAll(data);
 
-    if (Object.keys(allErrors).length > 0) {
+    if (
+      Object.keys(allErrors).length > 0
+    ) {
       setErrors(allErrors);
+
       touchAll();
+
       focusFirstError(allErrors);
+
       return;
     }
 
@@ -408,29 +472,56 @@ export function FormCard({
   };
 
   const handleFormSubmit = (
-    e: React.FormEvent
+    event: React.FormEvent
   ) => {
-    e.preventDefault();
+    event.preventDefault();
 
-    const allErrors = validateAll(data);
+    const allErrors =
+      validateAll(data);
 
-    if (Object.keys(allErrors).length > 0) {
+    if (
+      Object.keys(allErrors).length > 0
+    ) {
       setErrors(allErrors);
+
       touchAll();
+
       focusFirstError(allErrors);
+
       return;
     }
 
     void doSubmit();
   };
 
-  const cardBase =
-    "bg-white border border-[var(--color-border)] shadow-card-lg";
+  const showErr = (
+    key: FieldKey
+  ) =>
+    Boolean(
+      touched[key] && errors[key]
+    );
+
+  const errId = (
+    key: FieldKey
+  ) =>
+    `${idPrefix}-${key}-error`;
+
+  const fieldCls =
+    "w-full rounded-lg px-3.5 py-2.5 text-sm bg-white border border-[var(--color-border)] text-[var(--color-text)] placeholder:text-[var(--color-muted-soft)] transition-colors focus:outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-gold)]/40";
+
+  const inputCls = (
+    key: FieldKey
+  ) =>
+    `${fieldCls} ${
+      showErr(key)
+        ? "lp-input-error"
+        : ""
+    }`;
 
   if (submitted) {
     return (
       <div
-        className={`${cardBase} rounded-2xl p-8 md:p-10`}
+        className={`${"bg-white border border-[var(--color-border)] shadow-card-lg"} rounded-2xl p-8 md:p-10`}
       >
         <div className="flex flex-col items-center text-center gap-4">
           <div className="w-14 h-14 rounded-full flex items-center justify-center bg-[var(--color-success)]/10">
@@ -461,27 +552,13 @@ export function FormCard({
     );
   }
 
-  const showErr = (k: FieldKey) =>
-    Boolean(touched[k] && errors[k]);
-
-  const errId = (k: FieldKey) =>
-    `${idPrefix}-${k}-error`;
-
-  const fieldCls =
-    "w-full rounded-lg px-3.5 py-2.5 text-sm bg-white border border-[var(--color-border)] text-[var(--color-text)] placeholder:text-[var(--color-muted-soft)] transition-colors focus:outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-gold)]/40";
-
-  const inputCls = (k: FieldKey) =>
-    `${fieldCls} ${
-      showErr(k) ? "lp-input-error" : ""
-    }`;
-
   return (
     <form
       ref={formRef}
       onSubmit={handleFormSubmit}
       noValidate
       aria-label="See if you qualify for a Special Enrollment Period"
-      className={`${cardBase} rounded-2xl p-6 md:p-7 space-y-3.5`}
+      className="bg-white border border-[var(--color-border)] shadow-card-lg rounded-2xl p-6 md:p-7 space-y-3.5"
     >
       {/* Header */}
       <div className="space-y-1 mb-1">
@@ -509,8 +586,9 @@ export function FormCard({
           </label>
 
           <input
-            ref={(el) => {
-              fieldRefs.current.firstName = el;
+            ref={(element) => {
+              fieldRefs.current.firstName =
+                element;
             }}
             id={`${idPrefix}-firstName`}
             name="firstName"
@@ -519,26 +597,33 @@ export function FormCard({
             autoComplete="given-name"
             placeholder="First name"
             value={data.firstName}
-            onChange={(e) =>
+            onChange={(event) =>
               update(
                 "firstName",
-                e.target.value
+                event.target.value
               )
             }
-            onBlur={(e) =>
+            onBlur={(event) =>
               markTouched(
                 "firstName",
-                e.target.value
+                event.target.value
               )
             }
-            className={inputCls("firstName")}
+            className={inputCls(
+              "firstName"
+            )}
             aria-invalid={
-              showErr("firstName") ||
-              undefined
+              showErr(
+                "firstName"
+              ) || undefined
             }
             aria-describedby={
-              showErr("firstName")
-                ? errId("firstName")
+              showErr(
+                "firstName"
+              )
+                ? errId(
+                    "firstName"
+                  )
                 : undefined
             }
             disabled={submitting}
@@ -546,7 +631,9 @@ export function FormCard({
 
           {showErr("firstName") && (
             <p
-              id={errId("firstName")}
+              id={errId(
+                "firstName"
+              )}
               role="alert"
               aria-live="polite"
               className="lp-field-error"
@@ -565,8 +652,9 @@ export function FormCard({
           </label>
 
           <input
-            ref={(el) => {
-              fieldRefs.current.lastName = el;
+            ref={(element) => {
+              fieldRefs.current.lastName =
+                element;
             }}
             id={`${idPrefix}-lastName`}
             name="lastName"
@@ -575,26 +663,33 @@ export function FormCard({
             autoComplete="family-name"
             placeholder="Last name"
             value={data.lastName}
-            onChange={(e) =>
+            onChange={(event) =>
               update(
                 "lastName",
-                e.target.value
+                event.target.value
               )
             }
-            onBlur={(e) =>
+            onBlur={(event) =>
               markTouched(
                 "lastName",
-                e.target.value
+                event.target.value
               )
             }
-            className={inputCls("lastName")}
+            className={inputCls(
+              "lastName"
+            )}
             aria-invalid={
-              showErr("lastName") ||
-              undefined
+              showErr(
+                "lastName"
+              ) || undefined
             }
             aria-describedby={
-              showErr("lastName")
-                ? errId("lastName")
+              showErr(
+                "lastName"
+              )
+                ? errId(
+                    "lastName"
+                  )
                 : undefined
             }
             disabled={submitting}
@@ -602,7 +697,9 @@ export function FormCard({
 
           {showErr("lastName") && (
             <p
-              id={errId("lastName")}
+              id={errId(
+                "lastName"
+              )}
               role="alert"
               aria-live="polite"
               className="lp-field-error"
@@ -623,8 +720,9 @@ export function FormCard({
         </label>
 
         <input
-          ref={(el) => {
-            fieldRefs.current.email = el;
+          ref={(element) => {
+            fieldRefs.current.email =
+              element;
           }}
           id={`${idPrefix}-email`}
           name="email"
@@ -634,16 +732,16 @@ export function FormCard({
           autoComplete="email"
           placeholder="Email address"
           value={data.email}
-          onChange={(e) =>
+          onChange={(event) =>
             update(
               "email",
-              e.target.value
+              event.target.value
             )
           }
-          onBlur={(e) =>
+          onBlur={(event) =>
             markTouched(
               "email",
-              e.target.value
+              event.target.value
             )
           }
           className={inputCls("email")}
@@ -681,26 +779,29 @@ export function FormCard({
         </label>
 
         <input
-          ref={(el) => {
-            fieldRefs.current.phone = el;
+          ref={(element) => {
+            fieldRefs.current.phone =
+              element;
           }}
           id={`${idPrefix}-phone`}
           name="phone"
           type="tel"
           inputMode="numeric"
           autoComplete="tel"
-          placeholder="Phone number (10 digits)"
+          placeholder="Phone number (optional)"
           value={data.phone}
-          onChange={(e) =>
+          onChange={(event) =>
             update(
               "phone",
-              formatPhone(e.target.value)
+              formatPhone(
+                event.target.value
+              )
             )
           }
-          onBlur={(e) =>
+          onBlur={(event) =>
             markTouched(
               "phone",
-              e.target.value
+              event.target.value
             )
           }
           className={inputCls("phone")}
@@ -739,29 +840,31 @@ export function FormCard({
 
         <div className="relative">
           <select
-            ref={(el) => {
+            ref={(element) => {
               fieldRefs.current.qualifyingLifeEvent =
-                el;
+                element;
             }}
             id={`${idPrefix}-qualifyingLifeEvent`}
             name="qualifyingLifeEvent"
             required
-            value={data.qualifyingLifeEvent}
-            onChange={(e) => {
+            value={
+              data.qualifyingLifeEvent
+            }
+            onChange={(event) => {
               update(
                 "qualifyingLifeEvent",
-                e.target.value
+                event.target.value
               );
 
               markTouched(
                 "qualifyingLifeEvent",
-                e.target.value
+                event.target.value
               );
             }}
-            onBlur={(e) =>
+            onBlur={(event) =>
               markTouched(
                 "qualifyingLifeEvent",
-                e.target.value
+                event.target.value
               )
             }
             className={`${inputCls(
@@ -787,19 +890,24 @@ export function FormCard({
             }
             disabled={submitting}
           >
-            <option value="" disabled>
+            <option
+              value=""
+              disabled
+            >
               Select one
             </option>
 
-            {QUALIFIER_OPTIONS.map((o) => (
-              <option
-                key={o}
-                value={o}
-                className="text-[var(--color-text)]"
-              >
-                {o}
-              </option>
-            ))}
+            {QUALIFIER_OPTIONS.map(
+              (option) => (
+                <option
+                  key={option}
+                  value={option}
+                  className="text-[var(--color-text)]"
+                >
+                  {option}
+                </option>
+              )
+            )}
           </select>
 
           <ChevronDown />
@@ -821,30 +929,31 @@ export function FormCard({
         )}
       </div>
 
-      {/* SMS / Contact Consent */}
+      {/* SMS CONSENT */}
       <div>
         <label
           htmlFor={`${idPrefix}-consent`}
           className="flex items-start gap-2.5 cursor-pointer"
         >
           <input
-            ref={(el) => {
-              fieldRefs.current.consent = el;
+            ref={(element) => {
+              fieldRefs.current.consent =
+                element;
             }}
             id={`${idPrefix}-consent`}
             name="consent"
             type="checkbox"
             required
             checked={data.consent}
-            onChange={(e) => {
+            onChange={(event) => {
               update(
                 "consent",
-                e.target.checked
+                event.target.checked
               );
 
               markTouched(
                 "consent",
-                e.target.checked
+                event.target.checked
               );
             }}
             className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--color-border)] text-[var(--color-primary)] accent-[var(--color-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)]"
@@ -855,23 +964,58 @@ export function FormCard({
             aria-describedby={
               showErr("consent")
                 ? errId("consent")
-                : undefined
+                : `${idPrefix}-sms-consent-help`
             }
             disabled={submitting}
           />
 
-          <span className="text-xs leading-snug text-[var(--color-muted)]">
-            I consent to being contacted by text,
-            email, and phone.
+          <span className="text-xs leading-relaxed text-[var(--color-muted)]">
+            I agree to receive SMS/text messages
+            from Insurance Masters regarding my
+            insurance inquiry, consultation
+            scheduling, appointment reminders, and
+            service-related updates. Message
+            frequency varies. Message and data rates
+            may apply. Reply STOP to opt out and HELP
+            for assistance. Consent is not a
+            condition of purchasing goods or
+            services. View our{" "}
+            <a
+              href="/privacy-policy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[var(--color-primary)] underline hover:no-underline"
+            >
+              Privacy Policy
+            </a>{" "}
+            and{" "}
+            <a
+              href="/terms-and-conditions"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[var(--color-primary)] underline hover:no-underline"
+            >
+              Terms and Conditions
+            </a>
+            .
           </span>
         </label>
+
+        <p
+          id={`${idPrefix}-sms-consent-help`}
+          className="mt-2 pl-6 text-[11px] leading-relaxed text-[var(--color-muted-soft)]"
+        >
+          You can opt out at any time by replying
+          STOP to a received message. Reply HELP for
+          assistance.
+        </p>
 
         {showErr("consent") && (
           <p
             id={errId("consent")}
             role="alert"
             aria-live="polite"
-            className="lp-field-error"
+            className="lp-field-error pl-6"
           >
             {errors.consent}
           </p>
@@ -900,7 +1044,9 @@ export function FormCard({
       <button
         type="button"
         onClick={handleValidateAndSubmit}
-        disabled={submitting || submitted}
+        disabled={
+          submitting || submitted
+        }
         className="mt-1 w-full rounded-lg px-6 py-3.5 font-semibold text-base bg-[var(--color-primary)] text-white shadow-cta transition-all hover:bg-[var(--color-primary-hover)] hover:-translate-y-0.5 active:translate-y-0 active:bg-[var(--color-primary-active)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-gold)] focus-visible:ring-offset-2 disabled:bg-[var(--color-primary-disabled)] disabled:cursor-not-allowed disabled:translate-y-0 flex items-center justify-center gap-2"
       >
         {submitting
